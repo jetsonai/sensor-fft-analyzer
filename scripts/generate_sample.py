@@ -63,14 +63,23 @@ def insert_glitches(x, n_glitch, fs, rng):
     return truth
 
 
-def write_csv(path, t, adc, n_bad_rows, rng):
-    """CSV를 쓰고, 예외 처리 확인용으로 깨진 행을 몇 개 섞는다."""
-    lines = [f"{ti:.4f},{int(v)}" for ti, v in zip(t, adc)]
+def write_csv(path, t, adc, n_bad_rows, rng, block=1_000_000):
+    """CSV를 쓰고, 예외 처리 확인용으로 깨진 행을 몇 개 섞는다.
+
+    대용량 파일도 메모리를 넘지 않도록 block 행씩 나눠 쓴다(같은 시드면 결과 파일은 동일).
+    """
     bad_samples = ["ERR", "", "nan", "0x7FF", "--"]
+    bad = {}
     for k in range(n_bad_rows):
-        pos = int(rng.integers(1, len(lines) - 1))
-        lines[pos] = f"{t[pos]:.4f},{bad_samples[k % len(bad_samples)]}"
-    path.write_text("timestamp,adc_value\n" + "\n".join(lines) + "\n", encoding="utf-8")
+        pos = int(rng.integers(1, len(t) - 1))
+        bad[pos] = bad_samples[k % len(bad_samples)]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("timestamp,adc_value\n")
+        for a in range(0, len(t), block):
+            lines = [f"{ti:.4f},{int(v)}" for ti, v in zip(t[a:a + block], adc[a:a + block])]
+            for pos in (p for p in bad if a <= p < a + block):
+                lines[pos - a] = f"{t[pos]:.4f},{bad[pos]}"
+            f.write("\n".join(lines) + "\n")
 
 
 def write_log(path, duration, truth, rng):

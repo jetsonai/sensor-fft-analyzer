@@ -20,18 +20,18 @@ class ErrorEvent(NamedTuple):
     src: str      # 발생 위치 (UART1 등)
 
 
-def load_adc(path, chunk_size=100_000):
-    """ADC 덤프 CSV를 청크 단위로 읽는다.
+def iter_adc(path, chunk_size=1_000_000):
+    """ADC 덤프 CSV를 청크 단위로 읽어 (t, x, n_bad) 를 하나씩 돌려준다.
 
+    파일 전체를 메모리에 올리지 않으므로 GB 단위 파일도 처리할 수 있다.
     숫자로 바꿀 수 없는 행(문자열, 빈 값, NaN)은 버리고 그 개수를 센다.
-
-    Returns:
-        t (ndarray), x (ndarray), n_bad (int)
+    (dtype을 지정하지 않으면 깨끗한 청크는 C 파서가 바로 float로 읽어 빠르고,
+     깨진 값이 섞인 청크만 object 열이 되어 to_numeric에서 걸러진다.)
     """
-    t_parts, x_parts = [], []
-    n_bad = 0
-    reader = pd.read_csv(path, chunksize=chunk_size, dtype=str,
-                         keep_default_na=False, on_bad_lines="skip")
+    # low_memory=False: 청크 안에서 다시 쪼개 타입을 추정하지 않게 해 DtypeWarning을 막는다
+    # (청크 크기가 이미 메모리 상한 역할을 하므로 사용량은 거의 같다)
+    reader = pd.read_csv(path, chunksize=chunk_size, keep_default_na=False, on_bad_lines="skip",
+                         low_memory=False)
     for chunk in reader:
         missing = {"timestamp", "adc_value"} - set(chunk.columns)
         if missing:
@@ -39,9 +39,22 @@ def load_adc(path, chunk_size=100_000):
         t = pd.to_numeric(chunk["timestamp"], errors="coerce")
         x = pd.to_numeric(chunk["adc_value"], errors="coerce")
         ok = t.notna() & x.notna()
-        n_bad += int((~ok).sum())
-        t_parts.append(t[ok].to_numpy(dtype=float))
-        x_parts.append(x[ok].to_numpy(dtype=float))
+        n_bad = int((~ok).sum())
+        yield t[ok].to_numpy(dtype=float), x[ok].to_numpy(dtype=float), n_bad
+
+
+def load_adc(path, chunk_size=100_000):
+    """ADC 덤프 CSV 전체를 메모리로 읽는다 (작은 파일·테스트용).
+
+    Returns:
+        t (ndarray), x (ndarray), n_bad (int)
+    """
+    t_parts, x_parts = [], []
+    n_bad = 0
+    for t, x, nb in iter_adc(path, chunk_size):
+        t_parts.append(t)
+        x_parts.append(x)
+        n_bad += nb
 
     if not t_parts:
         return np.array([]), np.array([]), n_bad

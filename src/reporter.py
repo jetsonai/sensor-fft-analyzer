@@ -114,7 +114,7 @@ def write_summary(path, s):
         f"| 건너뛴 깨진 행 | {s['n_bad']} |",
         f"| 샘플링 레이트 | {s['fs']:.1f} Hz ({s['fs_source']}) |",
         f"| 측정 길이 | {s['duration']:.3f} s |",
-        f"| 주파수 해상도 | {s['fs'] / max(s['n_samples'], 1):.3f} Hz |",
+        f"| 주파수 해상도 | {s.get('freq_res', s['fs'] / max(s['n_samples'], 1)):.3f} Hz |",
         "",
         "## 2. 글리치 탐지",
         "",
@@ -130,7 +130,10 @@ def write_summary(path, s):
                          f"{', '.join(r['codes']) or '-'} |")
         lines.append("")
 
-    lines += ["## 3. 주파수 분석 (FFT 상위 피크)", "", "| 순위 | 주파수 [Hz] | 진폭 [LSB] |", "|---|---|---|"]
+    lines += ["## 3. 주파수 분석 (FFT 상위 피크)", ""]
+    if s.get("n_seg"):
+        lines += [f"- Welch 방식: {s['seg_sec']:g} s 구간 {s['n_seg']:,}개(50% 겹침, Hann 창)의 평균", ""]
+    lines += ["| 순위 | 주파수 [Hz] | 진폭 [LSB] |", "|---|---|---|"]
     for i, (f, a) in enumerate(s["peaks"], 1):
         lines.append(f"| {i} | {f:.2f} | {a:.1f} |")
     lines.append("")
@@ -146,8 +149,8 @@ def write_summary(path, s):
             lines.append(f"| {code} | {c} |")
         lines += ["", f"- 글리치 주변 ±{s['window_sec'] * 1000:.0f} ms에 몰린 에러: "
                       f"**{s['n_near']}건 / {total}건 ({s['near_ratio']:.0%})**",
-                  f"- 비교 기준: 이 시간창들은 전체 측정 시간의 {s['time_ratio']:.0%}에 불과함 "
-                  f"→ 에러가 고르게 발생했다면 약 {s['time_ratio']:.0%}만 걸렸어야 함"]
+                  f"- 비교 기준: 이 시간창들은 전체 측정 시간의 {s['time_ratio']:.2%}에 불과함 "
+                  f"→ 에러가 고르게 발생했다면 약 {s['time_ratio']:.2%}만 걸렸어야 함"]
     lines.append("")
 
     lines += ["## 5. 출력 그래프", ""]
