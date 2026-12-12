@@ -1,0 +1,36 @@
+{
+  "fs": 1000.0,
+  "duration_s": 10.0,
+  "glitches": [
+    {
+      "index": 2593,
+      "time_s": 2.593,
+      "width": 3,
+      "amplitude": -1443.8
+    },
+    {
+      "index": 6168,
+      "time_s": 6.168,
+      "width": 1,
+      "amplitude": 1419.8
+    },
+    {
+      "index": 6752,
+      "time_s": 6.752,
+      "width": 2,
+      "amplitude": -1394.2
+    },
+    {
+      "index": 7701,
+      "time_s": 7.701,
+      "width": 1,
+      "amplitude": 1425.4
+    },
+    {
+      "index": 8682,
+      "time_s": 8.682,
+      "width": 2,
+      "amplitude": 1318.9
+    }
+  ]
+}
