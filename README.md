@@ -110,6 +110,8 @@ timestamp,adc_value
 
 ## 5. 실행 결과
 
+**시연 영상:** https://youtu.be/4mfPhtKX3AY
+
 샘플 데이터(10초, 1kHz, 글리치 5개 삽입) 실행 결과이다. 전체 리포트는 [`output/summary_report.md`](output/summary_report.md)에 있다.
 
 | 항목 | 결과 |
